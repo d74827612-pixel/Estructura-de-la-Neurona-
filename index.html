@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neurona Interactiva | Actividad Neuronal</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#05070d;
+  --bg-panel:rgba(12,18,32,0.72);
+  --bg-panel-solid:#0a0f1c;
+  --line:rgba(120,180,255,0.14);
+  --line-strong:rgba(120,200,255,0.35);
+  --text:#e6ecf5;
+  --text-dim:#8a9bb8;
+  --accent:#5ee0ff;
+  --accent-2:#a78bfa;
+  --na:#ff6b9d;       /* Sodio */
+  --k:#ffd166;        /* Potasio */
+  --ca:#06d6a0;       /* Calcio */
+  --cl:#9be7ff;       /* Cloro */
+  --warn:#ff9b6b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Space Grotesk',sans-serif;
+  background:var(--bg-deep);
+  color:var(--text);
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(94,224,255,0.08), transparent 50%),
+    radial-gradient(ellipse at 80% 100%, rgba(167,139,250,0.07), transparent 50%);
+}
+/* GRID NOISE OVERLAY */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:
+    linear-gradient(rgba(120,180,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,180,255,0.025) 1px, transparent 1px);
+  background-size:48px 48px;
+}
+
+.app{
+  display:grid;
+  grid-template-columns:380px 1fr 420px;
+  grid-template-rows:64px 1fr 60px;
+  height:100vh;
+  position:relative;
+  z-index:2;
+}
+
+/* HEADER */
+header{
+  grid-column:1/-1;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  border-bottom:1px solid var(--line);
+  background:rgba(5,7,13,0.7);
+  backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-mark{
+  width:32px;height:32px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%, var(--accent), #1a4a6b 60%, #050810);
+  box-shadow:0 0 18px rgba(94,224,255,0.45), inset 0 0 12px rgba(0,0,0,0.5);
+  position:relative;
+}
+.brand-mark::after{
+  content:'';position:absolute;inset:-6px;border-radius:50%;
+  border:1px dashed rgba(94,224,255,0.4);animation:spin 18s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.brand h1{
+  font-family:'Cormorant Garamond',serif;
+  font-weight:600;font-size:22px;letter-spacing:0.5px;
+}
+.brand h1 em{color:var(--accent);font-style:italic;font-weight:400}
+.meta{
+  display:flex;gap:22px;align-items:center;
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  color:var(--text-dim);text-transform:uppercase;letter-spacing:1.5px;
+}
+.meta .dot{width:6px;height:6px;border-radius:50%;background:var(--ca);box-shadow:0 0 8px var(--ca);display:inline-block;margin-right:6px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:0.3}}
+
+/* LEFT NAV */
+.nav{
+  border-right:1px solid var(--line);
+  padding:22px 18px;
+  overflow-y:auto;
+  background:linear-gradient(180deg, rgba(10,15,28,0.4), rgba(10,15,28,0.1));
+}
+.nav-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:14px;padding-left:4px;
+}
+.nav-item{
+  display:block;width:100%;text-align:left;
+  background:transparent;border:1px solid transparent;
+  color:var(--text);padding:14px 16px;margin-bottom:6px;
+  border-radius:6px;cursor:pointer;
+  font-family:inherit;font-size:14px;
+  transition:all 0.25s ease;position:relative;
+  border-left:2px solid transparent;
+}
+.nav-item:hover{background:rgba(94,224,255,0.05);border-color:var(--line)}
+.nav-item.active{
+  background:linear-gradient(90deg, rgba(94,224,255,0.12), rgba(94,224,255,0));
+  border-left:2px solid var(--accent);
+  color:#fff;
+}
+.nav-item .num{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--text-dim);margin-right:10px;
+}
+.nav-item.active .num{color:var(--accent)}
+.nav-item .sub{
+  display:block;font-size:11px;color:var(--text-dim);
+  margin-top:3px;font-family:'JetBrains Mono',monospace;letter-spacing:0.5px;
+}
+
+.legend{
+  margin-top:30px;padding:16px;border:1px solid var(--line);
+  border-radius:6px;background:rgba(5,7,13,0.4);
+}
+.legend-title{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);
+  margin-bottom:12px;
+}
+.ion-row{
+  display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;
+}
+.ion-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.ion-na{background:var(--na);box-shadow:0 0 8px var(--na)}
+.ion-k{background:var(--k);box-shadow:0 0 8px var(--k)}
+.ion-ca{background:var(--ca);box-shadow:0 0 8px var(--ca)}
+.ion-cl{background:var(--cl);box-shadow:0 0 8px var(--cl)}
+.ion-row span{color:var(--text-dim);font-size:11px;font-family:'JetBrains Mono',monospace;margin-left:auto}
+
+/* CENTER STAGE */
+.stage{
+  position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at center, #0a1422, #03060c 80%);
+}
+#three-canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage-overlay{
+  position:absolute;top:18px;left:18px;right:18px;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  pointer-events:none;z-index:5;
+}
+.stage-tag{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--text-dim);
+  padding:6px 12px;border:1px solid var(--line);
+  background:rgba(5,7,13,0.6);backdrop-filter:blur(8px);
+  border-radius:3px;
+}
+.stage-tag .live{color:var(--ca)}
+.controls{
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  display:flex;gap:8px;z-index:5;
+}
+.ctrl-btn{
+  background:rgba(5,7,13,0.7);backdrop-filter:blur(10px);
+  border:1px solid var(--line);color:var(--text);
+  padding:9px 16px;border-radius:3px;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  letter-spacing:1.5px;text-transform:uppercase;
+  transition:all 0.2s;
+}
+.ctrl-btn:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px rgba(94,224,255,0.25)}
+.ctrl-btn.fire{background:linear-gradient(135deg, rgba(255,107,157,0.2), rgba(94,224,255,0.2));border-color:var(--na)}
+.ctrl-btn.fire:hover{box-shadow:0 0 18px rgba(255,107,157,0.4)}
+
+/* VOLTMETER */
+.voltmeter{
+  position:absolute;bottom:18px;right:18px;
+  width:280px;
+  background:rgba(5,7,13,0.75);backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:4px;
+  padding:14px;z-index:5;
+}
+.vm-label{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);
+  display:flex;justify-content:space-between;margin-bottom:8px;
+}
+.vm-value{
+  font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:500;
+  color:var(--accent);
+}
+canvas#vm-canvas{width:100%;height:60px;display:block;margin-top:8px}
+
+/* RIGHT CONTENT PANEL */
+.content{
+  border-left:1px solid var(--line);
+  padding:26px 28px;overflow-y:auto;
+  background:linear-gradient(180deg, rgba(10,15,28,0.4), rgba(10,15,28,0.1));
+}
+.content::-webkit-scrollbar,.nav::-webkit-scrollbar{width:6px}
+.content::-webkit-scrollbar-track,.nav::-webkit-scrollbar-track{background:transparent}
+.content::-webkit-scrollbar-thumb,.nav::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px}
+
+.section{display:none;animation:fadeIn 0.5s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);
+  margin-bottom:10px;
+}
+.section h2{
+  font-family:'Cormorant Garamond',serif;
+  font-size:34px;font-weight:600;line-height:1.1;
+  margin-bottom:6px;letter-spacing:-0.5px;
+}
+.section h2 em{color:var(--accent);font-style:italic;font-weight:400}
+.lede{
+  color:var(--text-dim);font-size:14px;line-height:1.6;
+  margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line);
+}
+.section h3{
+  font-family:'Cormorant Garamond',serif;
+  font-size:22px;font-weight:600;margin:22px 0 10px;
+  color:#fff;display:flex;align-items:baseline;gap:10px;
+}
+.section h3 .num{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  color:var(--accent);font-weight:400;
+}
+.section p{
+  font-size:14px;line-height:1.7;color:#c8d3e3;
+  margin-bottom:12px;
+}
+.section p strong{color:#fff;font-weight:600}
+.section p em{color:var(--accent);font-style:normal;font-family:'JetBrains Mono',monospace;font-size:13px}
+.section ul{margin:10px 0 16px 0;list-style:none}
+.section li{
+  font-size:13.5px;line-height:1.6;color:#c8d3e3;
+  padding:6px 0 6px 18px;position:relative;
+}
+.section li::before{
+  content:'';position:absolute;left:0;top:13px;
+  width:6px;height:1px;background:var(--accent);
+}
+
+.formula{
+  background:rgba(5,7,13,0.6);
+  border:1px solid var(--line);border-left:2px solid var(--accent);
+  padding:14px 18px;margin:14px 0;border-radius:3px;
+  font-family:'JetBrains Mono',monospace;font-size:13px;
+  color:var(--accent);overflow-x:auto;
+}
+.formula .ftitle{
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:6px;
+}
+.callout{
+  background:linear-gradient(135deg, rgba(94,224,255,0.06), rgba(167,139,250,0.06));
+  border:1px solid var(--line-strong);border-radius:4px;
+  padding:14px 16px;margin:14px 0;
+}
+.callout .ctitle{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:2px;text-transform:uppercase;color:var(--accent);
+  margin-bottom:8px;
+}
+.callout p{margin-bottom:0;font-size:13px}
+
+.phase-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0;
+}
+.phase{
+  padding:10px 12px;border:1px solid var(--line);border-radius:3px;
+  background:rgba(5,7,13,0.4);
+}
+.phase .pnum{
+  font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);
+  letter-spacing:1.5px;
+}
+.phase .pname{font-size:13px;font-weight:500;color:#fff;margin-top:2px}
+.phase .pval{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin-top:2px}
+
+/* FOOTER */
+footer{
+  grid-column:1/-1;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;border-top:1px solid var(--line);
+  background:rgba(5,7,13,0.7);backdrop-filter:blur(14px);
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  color:var(--text-dim);letter-spacing:1px;
+}
+footer .ref{color:var(--text-dim)}
+footer .ref strong{color:var(--text)}
+
+@media (max-width:1200px){
+  .app{grid-template-columns:280px 1fr 360px}
+  .voltmeter{width:240px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <h1>Neurona <em>Interactiva</em></h1>
+    </div>
+    <div class="meta">
+      <span><span class="dot"></span>Modelo activo · Three.js WebGL</span>
+      <span>Vm: <span id="vm-display">-70 mV</span></span>
+    </div>
+  </header>
+
+  <!-- LEFT NAV -->
+  <aside class="nav">
+    <div class="nav-title">Contenido</div>
+    <button class="nav-item active" data-target="marco">
+      <span class="num">01</span>Marco Teórico
+      <span class="sub">La neurona como unidad funcional</span>
+    </button>
+    <button class="nav-item" data-target="reposo">
+      <span class="num">02</span>Potencial de Reposo
+      <span class="sub">−70 mV · estado de equilibrio</span>
+    </button>
+    <button class="nav-item" data-target="accion">
+      <span class="num">03</span>Potencial de Acción
+      <span class="sub">Despolarización y propagación</span>
+    </button>
+    <button class="nav-item" data-target="presinaptico">
+      <span class="num">04</span>Terminal Presináptico
+      <span class="sub">Liberación de neurotransmisores</span>
+    </button>
+    <button class="nav-item" data-target="postsinaptico">
+      <span class="num">05</span>Sinapsis Postsináptica
+      <span class="sub">Recepción y respuesta</span>
+    </button>
+
+    <div class="legend">
+      <div class="legend-title">Iones</div>
+      <div class="ion-row"><div class="ion-dot ion-na"></div>Sodio (Na⁺)<span>+1</span></div>
+      <div class="ion-row"><div class="ion-dot ion-k"></div>Potasio (K⁺)<span>+1</span></div>
+      <div class="ion-row"><div class="ion-dot ion-ca"></div>Calcio (Ca²⁺)<span>+2</span></div>
+      <div class="ion-row"><div class="ion-dot ion-cl"></div>Cloro (Cl⁻)<span>−1</span></div>
+    </div>
+  </aside>
+
+  <!-- CENTER 3D STAGE -->
+  <main class="stage">
+    <canvas id="three-canvas"></canvas>
+    <div class="stage-overlay">
+      <div class="stage-tag" id="stage-state">Estado: <span class="live">REPOSO</span></div>
+      <div class="stage-tag">Click + arrastrar · Rueda para zoom</div>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn fire" id="btn-fire">⚡ Disparar PA</button>
+      <button class="ctrl-btn" id="btn-reset">Reiniciar</button>
+      <button class="ctrl-btn" id="btn-rotate">Auto-rotar</button>
+    </div>
+    <div class="voltmeter">
+      <div class="vm-label"><span>Voltímetro · Membrana</span><span id="vm-phase">REPOSO</span></div>
+      <div class="vm-value" id="vm-num">−70.0 mV</div>
+      <canvas id="vm-canvas"></canvas>
+    </div>
+  </main>
+
+  <!-- RIGHT CONTENT -->
+  <aside class="content">
+
+    <!-- 01 MARCO -->
+    <section class="section active" id="marco">
+      <div class="eyebrow">Sección 01 · Fundamento</div>
+      <h2>Marco <em>Teórico</em></h2>
+      <p class="lede">La neurona es la unidad estructural y funcional del sistema nervioso. Su capacidad para generar y propagar señales eléctricas se debe a las propiedades electroquímicas de su membrana plasmática.</p>
+
+      <h3><span class="num">1.1</span>Estructura neuronal</h3>
+      <p>Toda neurona consta de cuatro regiones funcionales:</p>
+      <ul>
+        <li><strong>Dendritas</strong> — prolongaciones receptoras que captan señales químicas o eléctricas de otras neuronas.</li>
+        <li><strong>Soma</strong> — cuerpo celular que contiene el núcleo y la maquinaria metabólica; integra señales entrantes.</li>
+        <li><strong>Axón</strong> — prolongación única que conduce el potencial de acción desde el cono axónico hasta los terminales.</li>
+        <li><strong>Terminales axónicos</strong> — botones presinápticos donde se liberan los neurotransmisores.</li>
+      </ul>
+
+      <h3><span class="num">1.2</span>Membrana plasmática</h3>
+      <p>La bicapa lipídica funciona como un <strong>capacitor biológico</strong> selectivamente permeable. Tres mecanismos mantienen el desequilibrio iónico:</p>
+      <ul>
+        <li><strong>Bomba Na⁺/K⁺ ATPasa</strong> — expulsa 3 Na⁺ e introduce 2 K⁺ por cada ATP hidrolizado.</li>
+        <li><strong>Canales de fuga</strong> — permeables principalmente al K⁺ en reposo.</li>
+        <li><strong>Canales voltaje-dependientes</strong> — se abren ante cambios del potencial de membrana.</li>
+      </ul>
+
+      <div class="callout">
+        <div class="ctitle">Principio rector</div>
+        <p>Toda comunicación neuronal se reduce a la conversión entre <em>señales eléctricas</em> (dentro de la neurona) y <em>señales químicas</em> (entre neuronas), gobernadas por gradientes electroquímicos.</p>
+      </div>
+
+      <h3><span class="num">1.3</span>Gradiente electroquímico</h3>
+      <p>El movimiento iónico responde a dos fuerzas combinadas:</p>
+      <ul>
+        <li><strong>Gradiente químico</strong> — los iones difunden de mayor a menor concentración.</li>
+        <li><strong>Gradiente eléctrico</strong> — los iones son atraídos por cargas opuestas.</li>
+      </ul>
+
+      <div class="formula">
+        <div class="ftitle">Ecuación de Nernst</div>
+        E_ion = (RT/zF) · ln([ion]ext / [ion]int)<br>
+        E_ion ≈ (61/z) · log₁₀([ion]ext / [ion]int)   mV
+      </div>
+      <div class="formula">
+        <div class="ftitle">Ecuación de Goldman–Hodgkin–Katz</div>
+        Vm = 61 · log [(P_K[K⁺]o + P_Na[Na⁺]o + P_Cl[Cl⁻]i) /<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(P_K[K⁺]i + P_Na[Na⁺]i + P_Cl[Cl⁻]o)]
+      </div>
+    </section>
+
+    <!-- 02 REPOSO -->
+    <section class="section" id="reposo">
+      <div class="eyebrow">Sección 02 · Estado basal</div>
+      <h2>Potencial de <em>Reposo</em></h2>
+      <p class="lede">Diferencia de potencial estable a través de la membrana en ausencia de estímulo, típicamente entre <em>−65 y −75 mV</em>, con el interior negativo respecto al exterior.</p>
+
+      <h3><span class="num">2.1</span>Distribución iónica</h3>
+      <ul>
+        <li><strong>Intracelular</strong>: alta [K⁺] (~140 mM), baja [Na⁺] (~14 mM), baja [Cl⁻] (~10 mM), proteínas aniónicas atrapadas.</li>
+        <li><strong>Extracelular</strong>: alta [Na⁺] (~145 mM), alta [Cl⁻] (~110 mM), baja [K⁺] (~5 mM).</li>
+      </ul>
+
+      <h3><span class="num">2.2</span>Mecanismos del reposo</h3>
+      <p>El valor de −70 mV resulta de tres factores convergentes:</p>
+      <ul>
+        <li><strong>Permeabilidad selectiva al K⁺</strong> — la membrana en reposo es ~25 veces más permeable al K⁺ que al Na⁺. El potencial se acerca al equilibrio del potasio.</li>
+        <li><strong>Bomba Na⁺/K⁺ ATPasa</strong> — electrogénica, contribuye con ~−4 mV al mantener el desequilibrio.</li>
+        <li><strong>Aniones intracelulares fijos</strong> — proteínas y fosfatos cargados negativamente que no atraviesan la membrana.</li>
+      </ul>
+
+      <div class="formula">
+        <div class="ftitle">Potenciales de equilibrio (37 °C)</div>
+        E_K  ≈ −90 mV  (potasio)<br>
+        E_Na ≈ +60 mV  (sodio)<br>
+        E_Cl ≈ −70 mV  (cloro)<br>
+        E_Ca ≈ +120 mV (calcio)
+      </div>
+
+      <div class="callout">
+        <div class="ctitle">Observación</div>
+        <p>Si la bomba Na⁺/K⁺ se inhibe (por ejemplo, con ouabaína), el potencial de reposo se mantiene durante minutos gracias a los gradientes preexistentes, pero acaba colapsando al disiparse.</p>
+      </div>
+    </section>
+
+    <!-- 03 ACCIÓN -->
+    <section class="section" id="accion">
+      <div class="eyebrow">Sección 03 · Señal eléctrica</div>
+      <h2>Potencial de <em>Acción</em></h2>
+      <p class="lede">Inversión transitoria y autopropagada del potencial de membrana que viaja sin decremento a lo largo del axón. Obedece la <em>ley del todo o nada</em>.</p>
+
+      <h3><span class="num">3.1</span>Fases del potencial de acción</h3>
+      <div class="phase-grid">
+        <div class="phase"><div class="pnum">FASE 1</div><div class="pname">Despolarización</div><div class="pval">−70 → −55 mV · umbral</div></div>
+        <div class="phase"><div class="pnum">FASE 2</div><div class="pname">Ascenso (overshoot)</div><div class="pval">−55 → +40 mV · Na⁺ entra</div></div>
+        <div class="phase"><div class="pnum">FASE 3</div><div class="pname">Repolarización</div><div class="pval">+40 → −70 mV · K⁺ sale</div></div>
+        <div class="phase"><div class="pnum">FASE 4</div><div class="pname">Hiperpolarización</div><div class="pval">−80 mV transitorio</div></div>
+      </div>
+
+      <h3><span class="num">3.2</span>Mecanismo molecular</h3>
+      <p><strong>1. Estímulo y umbral.</strong> Un estímulo despolariza la membrana. Si supera el umbral (~−55 mV), se desencadena el PA.</p>
+      <p><strong>2. Apertura rápida de Na⁺.</strong> Los canales de Na⁺ voltaje-dependientes abren su compuerta de activación. La entrada masiva de Na⁺ a favor de gradiente despolariza la membrana hasta ~+40 mV.</p>
+      <p><strong>3. Inactivación de Na⁺ y apertura de K⁺.</strong> Los canales de Na⁺ se inactivan (compuerta de inactivación). Los canales de K⁺ voltaje-dependientes, más lentos, se abren y K⁺ sale al exterior.</p>
+      <p><strong>4. Repolarización e hiperpolarización.</strong> La salida de K⁺ devuelve el potencial a valores negativos. El cierre tardío del K⁺ produce una hiperpolarización breve.</p>
+      <p><strong>5. Restauración.</strong> La bomba Na⁺/K⁺ restablece los gradientes originales.</p>
+
+      <h3><span class="num">3.3</span>Períodos refractarios</h3>
+      <ul>
+        <li><strong>Refractario absoluto</strong> — durante el PA, ningún estímulo puede generar otro. Garantiza la propagación unidireccional.</li>
+        <li><strong>Refractario relativo</strong> — tras el PA, se requiere un estímulo mayor que el habitual.</li>
+      </ul>
+
+      <h3><span class="num">3.4</span>Conducción saltatoria</h3>
+      <p>En axones mielinizados, el PA salta entre los <strong>nódulos de Ranvier</strong>, donde se concentran los canales de Na⁺. Esto multiplica la velocidad de conducción (hasta <em>120 m/s</em>) y reduce el gasto energético.</p>
+
+      <div class="callout">
+        <div class="ctitle">Ley del todo o nada</div>
+        <p>El PA tiene amplitud y forma constantes. La intensidad del estímulo se codifica en la <em>frecuencia</em> de disparo, no en la magnitud del potencial.</p>
+      </div>
+    </section>
+
+    <!-- 04 PRESINÁPTICO -->
+    <section class="section" id="presinaptico">
+      <div class="eyebrow">Sección 04 · Conversión eléctrica → química</div>
+      <h2>Terminal <em>Presináptico</em></h2>
+      <p class="lede">Cuando el potencial de acción alcanza el botón terminal, una cascada dependiente de calcio convierte la señal eléctrica en un mensaje químico: el neurotransmisor.</p>
+
+      <h3><span class="num">4.1</span>Estructura del botón presináptico</h3>
+      <ul>
+        <li><strong>Vesículas sinápticas</strong> — orgánulos esféricos (~40 nm) que almacenan neurotransmisores, agrupadas en una <em>zona activa</em>.</li>
+        <li><strong>Canales de Ca²⁺ voltaje-dependientes</strong> — concentrados en la zona activa, próximos a las vesículas.</li>
+        <li><strong>Proteínas SNARE</strong> — sinaptobrevina (vesicular), sintaxina y SNAP-25 (membrana plasmática).</li>
+        <li><strong>Sinaptotagmina</strong> — sensor de Ca²⁺ que dispara la fusión.</li>
+      </ul>
+
+      <h3><span class="num">4.2</span>Cascada de exocitosis</h3>
+      <p><strong>1. Llegada del PA.</strong> El potencial de acción despolariza la membrana del terminal.</p>
+      <p><strong>2. Apertura de canales Ca²⁺.</strong> La despolarización abre canales de Ca²⁺ tipo P/Q y N. El Ca²⁺ entra a favor de gradiente (concentración externa ~10 000 veces mayor).</p>
+      <p><strong>3. Acoplamiento SNARE.</strong> El Ca²⁺ se une a la sinaptotagmina, que cataliza el ensamble del complejo SNARE entre vesícula y membrana plasmática.</p>
+      <p><strong>4. Fusión y exocitosis.</strong> La vesícula se fusiona con la membrana presináptica y libera su contenido a la <em>hendidura sináptica</em> (~20–40 nm de ancho).</p>
+      <p><strong>5. Reciclaje vesicular.</strong> La membrana se recupera por endocitosis (vía clatrina o "kiss-and-run") y las vesículas se rellenan para un nuevo ciclo.</p>
+
+      <div class="formula">
+        <div class="ftitle">Cinética del Ca²⁺</div>
+        [Ca²⁺]_ext ≈ 2 mM   |   [Ca²⁺]_int basal ≈ 100 nM<br>
+        [Ca²⁺]_local tras PA ≈ 10–100 µM (microdominio)<br>
+        Retraso sináptico ≈ 0.5–1 ms
+      </div>
+
+      <h3><span class="num">4.3</span>Tipos de neurotransmisores</h3>
+      <ul>
+        <li><strong>Aminoácidos</strong> — glutamato (excitador), GABA y glicina (inhibidores).</li>
+        <li><strong>Aminas biógenas</strong> — dopamina, noradrenalina, serotonina, histamina.</li>
+        <li><strong>Acetilcolina</strong> — unión neuromuscular y SN autónomo.</li>
+        <li><strong>Neuropéptidos</strong> — endorfinas, sustancia P, oxitocina.</li>
+      </ul>
+
+      <div class="callout">
+        <div class="ctitle">Cuanto sináptico</div>
+        <p>Cada vesícula contiene un número discreto de moléculas de neurotransmisor (un "cuanto"). La liberación es probabilística: cuanto mayor la entrada de Ca²⁺, mayor la probabilidad de fusión.</p>
+      </div>
+    </section>
+
+    <!-- 05 POSTSINÁPTICO -->
+    <section class="section" id="postsinaptico">
+      <div class="eyebrow">Sección 05 · Conversión química → eléctrica</div>
+      <h2>Sinapsis <em>Postsináptica</em></h2>
+      <p class="lede">El neurotransmisor difunde por la hendidura y se une a receptores específicos en la membrana postsináptica, generando una respuesta eléctrica que puede excitar o inhibir a la neurona receptora.</p>
+
+      <h3><span class="num">5.1</span>Tipos de receptores</h3>
+      <ul>
+        <li><strong>Ionotrópicos</strong> — el receptor es un canal iónico. Respuesta rápida (ms). Ejemplos: AMPA, NMDA, GABA-A, nicotínico.</li>
+        <li><strong>Metabotrópicos</strong> — acoplados a proteína G, activan cascadas intracelulares. Respuesta más lenta y sostenida (s–min). Ejemplos: muscarínico, GABA-B, dopaminérgicos.</li>
+      </ul>
+
+      <h3><span class="num">5.2</span>Potenciales postsinápticos</h3>
+      <ul>
+        <li><strong>PEPS — Potencial Excitatorio Postsináptico</strong>. Entrada de Na⁺ (o Ca²⁺): despolariza la membrana y acerca al umbral. Glutamato es el principal NT excitador del SNC.</li>
+        <li><strong>PIPS — Potencial Inhibitorio Postsináptico</strong>. Entrada de Cl⁻ o salida de K⁺: hiperpolariza la membrana y aleja del umbral. GABA y glicina son los principales NT inhibidores.</li>
+      </ul>
+
+      <h3><span class="num">5.3</span>Integración neuronal</h3>
+      <p>El cono axónico suma todos los PEPS y PIPS que llegan al soma:</p>
+      <ul>
+        <li><strong>Sumación temporal</strong> — varios potenciales de la misma sinapsis se acumulan en el tiempo.</li>
+        <li><strong>Sumación espacial</strong> — varios potenciales de sinapsis distintas llegan simultáneamente.</li>
+      </ul>
+      <p>Si la suma supera el umbral en el cono axónico, se dispara un nuevo potencial de acción. La neurona actúa así como un <strong>integrador</strong> de información.</p>
+
+      <h3><span class="num">5.4</span>Terminación de la señal</h3>
+      <ul>
+        <li><strong>Recaptación</strong> — transportadores específicos (SERT para serotonina, DAT para dopamina) reintroducen el NT al terminal presináptico.</li>
+        <li><strong>Degradación enzimática</strong> — la acetilcolinesterasa hidroliza la acetilcolina; la MAO degrada aminas.</li>
+        <li><strong>Difusión</strong> — el NT se aleja de la hendidura y es captado por células gliales.</li>
+      </ul>
+
+      <div class="callout">
+        <div class="ctitle">Plasticidad sináptica</div>
+        <p>La eficacia sináptica no es fija. Procesos como la <em>potenciación a largo plazo (LTP)</em> y la <em>depresión a largo plazo (LTD)</em> modifican la fuerza de las conexiones, constituyendo la base celular del aprendizaje y la memoria.</p>
+      </div>
+    </section>
+
+  </aside>
+
+  <footer>
+    <span class="ref">Modelo educativo · <strong>Hodgkin–Huxley · Kandel</strong> · Principles of Neural Science</span>
+    <span>v1.0 · Three.js r128</span>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   THREE.JS — MODELO DE NEURONA INTERACTIVO
+============================================================ */
+const canvas = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x03060c, 0.018);
+
+const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth/canvas.clientHeight, 0.1, 200);
+camera.position.set(0, 4, 22);
+
+// LUCES
+scene.add(new THREE.AmbientLight(0x4060a0, 0.4));
+const key = new THREE.DirectionalLight(0x9fd8ff, 0.9); key.position.set(8,12,8); scene.add(key);
+const rim = new THREE.DirectionalLight(0xff7eb3, 0.5); rim.position.set(-10,-2,-6); scene.add(rim);
+const accent = new THREE.PointLight(0x5ee0ff, 1.2, 25); accent.position.set(0,3,5); scene.add(accent);
+
+// GRUPO RAÍZ
+const root = new THREE.Group();
+scene.add(root);
+
+/* ----- SOMA ----- */
+const somaGeo = new THREE.SphereGeometry(1.6, 48, 48);
+const somaMat = new THREE.MeshPhongMaterial({
+  color:0x6a8db8, emissive:0x1a2a4a, shininess:60,
+  transparent:true, opacity:0.92,
+});
+const soma = new THREE.Mesh(somaGeo, somaMat);
+soma.position.set(-7, 0, 0);
+root.add(soma);
+
+// Núcleo
+const nucleus = new THREE.Mesh(
+  new THREE.SphereGeometry(0.7, 32, 32),
+  new THREE.MeshPhongMaterial({color:0x2a3a5a, emissive:0x6a8eff, emissiveIntensity:0.4, shininess:80})
+);
+nucleus.position.copy(soma.position);
+root.add(nucleus);
+
+/* ----- DENDRITAS ----- */
+function makeDendrite(angle, length, branches){
+  const dir = new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0);
+  const start = soma.position.clone().add(dir.clone().multiplyScalar(1.4));
+  const end = soma.position.clone().add(dir.clone().multiplyScalar(1.4 + length));
+  const points = [start, end];
+  const geom = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(points),
+    8, 0.12, 8, false
+  );
+  const mat = new THREE.MeshPhongMaterial({color:0x5a7ba8, emissive:0x142a4a, shininess:50});
+  const tube = new THREE.Mesh(geom, mat);
+  root.add(tube);
+
+  for(let i=0;i<branches;i++){
+    const subAng = angle + (Math.random()-0.5)*1.2;
+    const subLen = length*0.5*(0.5+Math.random()*0.5);
+    const subDir = new THREE.Vector3(Math.cos(subAng), Math.sin(subAng), (Math.random()-0.5)*0.4);
+    const subStart = end.clone();
+    const subEnd = subStart.clone().add(subDir.multiplyScalar(subLen));
+    const subGeom = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([subStart, subEnd]),
+      6, 0.07, 6, false
+    );
+    root.add(new THREE.Mesh(subGeom, mat));
+  }
+}
+const dendAngles = [Math.PI*0.85, Math.PI*1.0, Math.PI*1.15, Math.PI*0.7, Math.PI*1.3];
+dendAngles.forEach(a => makeDendrite(a, 2.2 + Math.random()*1.2, 2 + Math.floor(Math.random()*2)));
+
+/* ----- AXÓN con vainas de mielina ----- */
+const axonStart = new THREE.Vector3(-5.4, 0, 0);
+const axonEnd = new THREE.Vector3(7, 0, 0);
+const axonCurve = new THREE.CatmullRomCurve3([
+  axonStart,
+  new THREE.Vector3(-2,0.5,0.3),
+  new THREE.Vector3(2,-0.4,-0.2),
+  axonEnd
+]);
+const axonGeo = new THREE.TubeGeometry(axonCurve, 64, 0.16, 12, false);
+const axonMat = new THREE.MeshPhongMaterial({color:0x4a6a98, emissive:0x0a1a3a, shininess:40});
+const axon = new THREE.Mesh(axonGeo, axonMat);
+root.add(axon);
+
+// Vainas de mielina
+const myelinSheaths = [];
+const nodes = [];
+const NUM_SHEATHS = 6;
+for(let i=0;i<NUM_SHEATHS;i++){
+  const t1 = (i+0.1)/NUM_SHEATHS;
+  const t2 = (i+0.85)/NUM_SHEATHS;
+  const p1 = axonCurve.getPoint(t1);
+  const p2 = axonCurve.getPoint(t2);
+  const center = p1.clone().add(p2).multiplyScalar(0.5);
+  const length = p1.distanceTo(p2);
+  const sheathGeo = new THREE.CylinderGeometry(0.32, 0.32, length, 16, 1, false);
+  const sheathMat = new THREE.MeshPhongMaterial({
+    color:0xeaf2ff, emissive:0x88aacc, emissiveIntensity:0.15,
+    shininess:80, transparent:true, opacity:0.85
+  });
+  const sheath = new THREE.Mesh(sheathGeo, sheathMat);
+  sheath.position.copy(center);
+  // orientar
+  const axis = new THREE.Vector3(0,1,0);
+  const target = p2.clone().sub(p1).normalize();
+  const quat = new THREE.Quaternion().setFromUnitVectors(axis, target);
+  sheath.quaternion.copy(quat);
+  root.add(sheath);
+  myelinSheaths.push(sheath);
+
+  // Nodos de Ranvier (puntos brillantes en los extremos)
+  const nodeGeo = new THREE.SphereGeometry(0.18, 12, 12);
+  const nodeMat = new THREE.MeshBasicMaterial({color:0x5ee0ff, transparent:true, opacity:0.6});
+  const node = new THREE.Mesh(nodeGeo, nodeMat);
+  node.position.copy(p2);
+  node.userData.t = t2;
+  root.add(node);
+  nodes.push(node);
+}
+
+/* ----- TERMINALES (botones presinápticos) ----- */
+const terminals = [];
+const terminalPositions = [
+  new THREE.Vector3(7.3, 0.3, 0.2),
+  new THREE.Vector3(7.5, -0.5, -0.3),
+  new THREE.Vector3(7.1, -1.0, 0.3),
+  new THREE.Vector3(7.7, 0.6, -0.4)
+];
+terminalPositions.forEach(pos => {
+  const tGeo = new THREE.SphereGeometry(0.55, 24, 24);
+  const tMat = new THREE.MeshPhongMaterial({color:0x7898c8, emissive:0x1a2a5a, shininess:60, transparent:true, opacity:0.92});
+  const term = new THREE.Mesh(tGeo, tMat);
+  term.position.copy(pos);
+  root.add(term);
+
+  // Conexión al axón
+  const connGeo = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3([axonEnd, pos]),
+    8, 0.1, 8, false
+  );
+  root.add(new THREE.Mesh(connGeo, axonMat));
+  terminals.push(term);
+});
+
+/* ----- VESÍCULAS dentro del primer terminal ----- */
+const vesicles = [];
+const mainTerm = terminals[0];
+for(let i=0;i<10;i++){
+  const vGeo = new THREE.SphereGeometry(0.07, 12, 12);
+  const vMat = new THREE.MeshBasicMaterial({color:0xa78bfa, transparent:true, opacity:0.85});
+  const v = new THREE.Mesh(vGeo, vMat);
+  const r = 0.3 * Math.cbrt(Math.random());
+  const theta = Math.random()*Math.PI*2;
+  const phi = Math.acos(2*Math.random()-1);
+  v.position.set(
+    mainTerm.position.x + r*Math.sin(phi)*Math.cos(theta),
+    mainTerm.position.y + r*Math.sin(phi)*Math.sin(theta),
+    mainTerm.position.z + r*Math.cos(phi)
+  );
+  v.userData = {origin:v.position.clone(), released:false};
+  root.add(v);
+  vesicles.push(v);
+}
+
+/* ----- NEURONA POSTSINÁPTICA (parcial) ----- */
+const postGeo = new THREE.SphereGeometry(0.9, 32, 32);
+const postMat = new THREE.MeshPhongMaterial({color:0x6a98c8, emissive:0x1a3a5a, shininess:50, transparent:true, opacity:0.9});
+const postSyn = new THREE.Mesh(postGeo, postMat);
+postSyn.position.set(9.2, 0.3, 0.2);
+root.add(postSyn);
+
+// Receptores postsinápticos
+const receptors = [];
+for(let i=0;i<6;i++){
+  const rGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.18, 8);
+  const rMat = new THREE.MeshPhongMaterial({color:0x06d6a0, emissive:0x06d6a0, emissiveIntensity:0.4});
+  const rec = new THREE.Mesh(rGeo, rMat);
+  const ang = Math.random()*Math.PI*2;
+  const elev = (Math.random()-0.5)*1.5;
+  rec.position.set(
+    postSyn.position.x - 0.85,
+    postSyn.position.y + Math.sin(ang)*0.5 + elev*0.3,
+    postSyn.position.z + Math.cos(ang)*0.5
+  );
+  rec.lookAt(postSyn.position);
+  rec.rotateX(Math.PI/2);
+  root.add(rec);
+  receptors.push(rec);
+}
+
+/* ----- IONES alrededor del axón (Na+ y K+) ----- */
+const ions = {Na:[], K:[], Ca:[]};
+function makeIon(type, pos){
+  const colors = {Na:0xff6b9d, K:0xffd166, Ca:0x06d6a0};
+  const ion = new THREE.Mesh(
+    new THREE.SphereGeometry(0.06, 8, 8),
+    new THREE.MeshBasicMaterial({color:colors[type], transparent:true, opacity:0.9})
+  );
+  ion.position.copy(pos);
+  ion.userData = {
+    type, basePos:pos.clone(),
+    phase:Math.random()*Math.PI*2,
+    speed:0.3+Math.random()*0.5
+  };
+  root.add(ion);
+  ions[type].push(ion);
+  return ion;
+}
+// Na+ exterior (más arriba/abajo del axón)
+for(let i=0;i<40;i++){
+  const t = Math.random();
+  const p = axonCurve.getPoint(t);
+  const offset = new THREE.Vector3(
+    (Math.random()-0.5)*0.4,
+    (Math.random()>0.5?1:-1)*(0.6+Math.random()*0.4),
+    (Math.random()-0.5)*0.5
+  );
+  makeIon('Na', p.clone().add(offset));
+}
+// K+ interior del axón
+for(let i=0;i<25;i++){
+  const t = Math.random();
+  const p = axonCurve.getPoint(t);
+  const offset = new THREE.Vector3(
+    (Math.random()-0.5)*0.15,
+    (Math.random()-0.5)*0.15,
+    (Math.random()-0.5)*0.15
+  );
+  makeIon('K', p.clone().add(offset));
+}
+// Ca2+ cerca del terminal
+for(let i=0;i<12;i++){
+  const offset = new THREE.Vector3(
+    (Math.random()-0.5)*1.5,
+    (Math.random()-0.5)*1.5 + 0.5,
+    (Math.random()-0.5)*1.5
+  );
+  makeIon('Ca', mainTerm.position.clone().add(offset));
+}
+
+/* ----- PULSO ELÉCTRICO (esfera brillante que viaja) ----- */
+const pulseGeo = new THREE.SphereGeometry(0.35, 20, 20);
+const pulseMat = new THREE.MeshBasicMaterial({color:0x5ee0ff, transparent:true, opacity:0});
+const pulse = new THREE.Mesh(pulseGeo, pulseMat);
+root.add(pulse);
+
+const pulseGlow = new THREE.PointLight(0x5ee0ff, 0, 8);
+root.add(pulseGlow);
+
+/* ============================================================
+   ESTADO DE ANIMACIÓN
+============================================================ */
+const state = {
+  firing:false,
+  pulseT:0,        // 0..1 progreso a lo largo del axón
+  vmTarget:-70,
+  vm:-70,
+  phase:'REPOSO',
+  autoRotate:false,
+  releaseT:0,      // progreso de liberación de NT
+  pepsT:0,
+};
+
+/* ============================================================
+   CONTROLES DE CÁMARA (orbital simple)
+============================================================ */
+let isDragging=false, prevX=0, prevY=0;
+let azimuth=0, elevation=0.18, radius=22;
+function updateCamera(){
+  camera.position.x = radius * Math.cos(elevation) * Math.sin(azimuth);
+  camera.position.z = radius * Math.cos(elevation) * Math.cos(azimuth);
+  camera.position.y = 4 + radius * Math.sin(elevation);
+  camera.lookAt(0,0,0);
+}
+updateCamera();
+
+canvas.addEventListener('mousedown', e=>{isDragging=true; prevX=e.clientX; prevY=e.clientY});
+window.addEventListener('mouseup', ()=>{isDragging=false});
+window.addEventListener('mousemove', e=>{
+  if(!isDragging) return;
+  const dx = e.clientX - prevX, dy = e.clientY - prevY;
+  azimuth -= dx * 0.005;
+  elevation = Math.max(-1.2, Math.min(1.2, elevation + dy*0.005));
+  prevX = e.clientX; prevY = e.clientY;
+  updateCamera();
+});
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  radius = Math.max(8, Math.min(45, radius + e.deltaY*0.02));
+  updateCamera();
+}, {passive:false});
+
+// Touch
+canvas.addEventListener('touchstart', e=>{
+  if(e.touches.length===1){isDragging=true; prevX=e.touches[0].clientX; prevY=e.touches[0].clientY}
+});
+canvas.addEventListener('touchend', ()=>{isDragging=false});
+canvas.addEventListener('touchmove', e=>{
+  if(!isDragging || e.touches.length!==1) return;
+  const dx = e.touches[0].clientX - prevX, dy = e.touches[0].clientY - prevY;
+  azimuth -= dx*0.005;
+  elevation = Math.max(-1.2, Math.min(1.2, elevation + dy*0.005));
+  prevX = e.touches[0].clientX; prevY = e.touches[0].clientY;
+  updateCamera();
+}, {passive:true});
+
+/* ============================================================
+   VOLTÍMETRO (gráfica del PA)
+============================================================ */
+const vmCanvas = document.getElementById('vm-canvas');
+const vmCtx = vmCanvas.getContext('2d');
+let vmHistory = new Array(120).fill(-70);
+function resizeVm(){
+  vmCanvas.width = vmCanvas.clientWidth * devicePixelRatio;
+  vmCanvas.height = vmCanvas.clientHeight * devicePixelRatio;
+  vmCtx.scale(devicePixelRatio, devicePixelRatio);
+}
+resizeVm();
+
+function drawVm(){
+  const w = vmCanvas.clientWidth, h = vmCanvas.clientHeight;
+  vmCtx.clearRect(0,0,w,h);
+
+  // grilla
+  vmCtx.strokeStyle = 'rgba(120,180,255,0.08)';
+  vmCtx.lineWidth = 1;
+  for(let y=0;y<=4;y++){
+    vmCtx.beginPath();
+    vmCtx.moveTo(0, y*h/4); vmCtx.lineTo(w, y*h/4);
+    vmCtx.stroke();
+  }
+
+  // línea de umbral (-55 mV) y reposo (-70 mV)
+  function vmToY(mv){
+    const min=-90, max=50;
+    return h - ((mv-min)/(max-min))*h;
+  }
+  vmCtx.strokeStyle = 'rgba(255,155,107,0.4)';
+  vmCtx.setLineDash([4,4]);
+  vmCtx.beginPath(); vmCtx.moveTo(0, vmToY(-55)); vmCtx.lineTo(w, vmToY(-55)); vmCtx.stroke();
+  vmCtx.setLineDash([]);
+
+  // trazo
+  vmCtx.strokeStyle = '#5ee0ff';
+  vmCtx.lineWidth = 1.5;
+  vmCtx.shadowColor = '#5ee0ff';
+  vmCtx.shadowBlur = 6;
+  vmCtx.beginPath();
+  for(let i=0;i<vmHistory.length;i++){
+    const x = (i/(vmHistory.length-1))*w;
+    const y = vmToY(vmHistory[i]);
+    if(i===0) vmCtx.moveTo(x,y); else vmCtx.lineTo(x,y);
+  }
+  vmCtx.stroke();
+  vmCtx.shadowBlur = 0;
+}
+
+/* ============================================================
+   DISPARO DEL POTENCIAL DE ACCIÓN
+============================================================ */
+const stageState = document.getElementById('stage-state');
+const vmDisplay = document.getElementById('vm-display');
+const vmNum = document.getElementById('vm-num');
+const vmPhase = document.getElementById('vm-phase');
+
+function setPhase(name){
+  state.phase = name;
+  stageState.querySelector('.live').textContent = name;
+  vmPhase.textContent = name;
+}
+
+document.getElementById('btn-fire').addEventListener('click', ()=>{
+  if(state.firing) return;
+  state.firing = true;
+  state.pulseT = 0;
+  state.releaseT = 0;
+  state.pepsT = 0;
+  vesicles.forEach(v=>{v.userData.released=false; v.position.copy(v.userData.origin); v.material.opacity=0.85});
+  setPhase('DESPOLARIZACIÓN');
+});
+
+document.getElementById('btn-reset').addEventListener('click', ()=>{
+  state.firing=false; state.pulseT=0; state.vmTarget=-70; state.releaseT=0; state.pepsT=0;
+  pulseMat.opacity=0; pulseGlow.intensity=0;
+  vesicles.forEach(v=>{v.userData.released=false; v.position.copy(v.userData.origin); v.material.opacity=0.85});
+  setPhase('REPOSO');
+});
+
+document.getElementById('btn-rotate').addEventListener('click', e=>{
+  state.autoRotate = !state.autoRotate;
+  e.target.textContent = state.autoRotate ? 'Detener rotación' : 'Auto-rotar';
+});
+
+/* ============================================================
+   NAVEGACIÓN
+============================================================ */
+document.querySelectorAll('.nav-item').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target).classList.add('active');
+
+    // Auto-disparo si vamos a sección de PA o presináptica
+    if((btn.dataset.target==='accion' || btn.dataset.target==='presinaptico' || btn.dataset.target==='postsinaptico') && !state.firing){
+      setTimeout(()=>document.getElementById('btn-fire').click(), 400);
+    }
+  });
+});
+
+/* ============================================================
+   LOOP DE ANIMACIÓN
+============================================================ */
+const clock = new THREE.Clock();
+function animate(){
+  const dt = Math.min(0.05, clock.getDelta());
+  const t = clock.getElapsedTime();
+
+  // auto-rotación
+  if(state.autoRotate){
+    azimuth += dt*0.15;
+    updateCamera();
+  }
+
+  // animación iónica de fondo (movimiento browniano)
+  ['Na','K','Ca'].forEach(type=>{
+    ions[type].forEach(ion=>{
+      const u = ion.userData;
+      ion.position.x = u.basePos.x + Math.sin(t*u.speed + u.phase)*0.08;
+      ion.position.y = u.basePos.y + Math.cos(t*u.speed*0.8 + u.phase)*0.08;
+      ion.position.z = u.basePos.z + Math.sin(t*u.speed*1.2 + u.phase*0.5)*0.06;
+    });
+  });
+
+  // Pulsación del núcleo
+  const pulseScale = 1 + Math.sin(t*1.5)*0.03;
+  nucleus.scale.set(pulseScale, pulseScale, pulseScale);
+
+  // Brillos de los nodos de Ranvier siempre suaves
+  nodes.forEach((n,i)=>{
+    n.material.opacity = 0.4 + Math.sin(t*2 + i)*0.2;
+  });
+
+  /* --- POTENCIAL DE ACCIÓN ANIMADO --- */
+  if(state.firing){
+    state.pulseT += dt * 0.45; // velocidad del pulso
+
+    if(state.pulseT < 1){
+      // pulso viajando por el axón
+      const pos = axonCurve.getPoint(state.pulseT);
+      pulse.position.copy(pos);
+      pulseMat.opacity = 0.9;
+      pulseGlow.intensity = 2.5;
+      pulseGlow.position.copy(pos);
+
+      // fase del PA según posición
+      if(state.pulseT < 0.15){ state.vmTarget = -55; setPhase('UMBRAL'); }
+      else if(state.pulseT < 0.45){ state.vmTarget = 40; setPhase('DESPOLARIZACIÓN'); }
+      else if(state.pulseT < 0.75){ state.vmTarget = 0; setPhase('REPOLARIZACIÓN'); }
+      else { state.vmTarget = -80; setPhase('HIPERPOLARIZACIÓN'); }
+
+      // movimiento direccional de Na+ hacia adentro cerca del pulso
+      ions.Na.forEach(ion=>{
+        const dist = ion.position.distanceTo(pos);
+        if(dist < 1.2){
+          const dir = pos.clone().sub(ion.position).normalize();
+          ion.position.add(dir.multiplyScalar(dt*1.5));
+        }
+      });
+      // K+ hacia afuera tras el pulso
+      ions.K.forEach(ion=>{
+        const dist = ion.position.distanceTo(pos);
+        if(dist < 1.5 && state.pulseT > 0.4){
+          const dir = ion.position.clone().sub(pos).normalize();
+          ion.position.add(dir.multiplyScalar(dt*0.8));
+        }
+      });
+    } else if(state.pulseT < 1.6){
+      // pulso llegó al terminal — proceso presináptico
+      pulseMat.opacity = Math.max(0, pulseMat.opacity - dt*1.5);
+      pulseGlow.intensity = Math.max(0, pulseGlow.intensity - dt*5);
+      state.releaseT += dt*1.2;
+      setPhase('LIBERACIÓN NT');
+
+      // Ca2+ entra al terminal
+      ions.Ca.forEach(ion=>{
+        const dir = mainTerm.position.clone().sub(ion.position).normalize();
+        ion.position.add(dir.multiplyScalar(dt*1.2));
+      });
+
+      // vesículas se mueven hacia la membrana y liberan
+      vesicles.forEach((v,i)=>{
+        if(state.releaseT > i*0.05 && !v.userData.released){
+          const target = mainTerm.position.clone();
+          target.x += 0.55; // hacia la hendidura sináptica
+          v.position.lerp(target, dt*3);
+          if(v.position.distanceTo(target) < 0.05){
+            v.userData.released = true;
+          }
+        } else if(v.userData.released){
+          // viaja por la hendidura hacia la postsináptica
+          const target = postSyn.position.clone();
+          target.x -= 0.85;
+          v.position.lerp(target, dt*1.5);
+          if(v.position.distanceTo(target) < 0.1){
+            v.material.opacity = Math.max(0, v.material.opacity - dt*2);
+          }
+        }
+      });
+
+      // Receptores se iluminan
+      receptors.forEach(r=>{
+        r.material.emissiveIntensity = 0.4 + Math.min(1.2, state.releaseT*0.6);
+      });
+
+      state.vmTarget = -70;
+    } else if(state.pulseT < 2.5){
+      // PEPS en postsináptica
+      state.pepsT += dt;
+      setPhase('PEPS POSTSINÁPTICO');
+      // brillito en postsynaptic
+      postSyn.material.emissive.setHex(0x06d6a0);
+      postSyn.material.emissiveIntensity = Math.max(0, 0.3 - (state.pulseT-1.6)*0.4);
+      state.vmTarget = -70;
+    } else {
+      // restaurar
+      state.firing = false;
+      setPhase('REPOSO');
+      postSyn.material.emissive.setHex(0x1a3a5a);
+      postSyn.material.emissiveIntensity = 1;
+      receptors.forEach(r=>r.material.emissiveIntensity=0.4);
+      // restaurar vesículas con fade-in
+      vesicles.forEach(v=>{
+        v.userData.released = false;
+        v.position.copy(v.userData.origin);
+        v.material.opacity = 0.85;
+      });
+    }
+  } else {
+    pulseMat.opacity = Math.max(0, pulseMat.opacity - dt*1.5);
+    pulseGlow.intensity = Math.max(0, pulseGlow.intensity - dt*3);
+    if(!state.firing) state.vmTarget = -70;
+  }
+
+  // Suavizado del Vm
+  state.vm += (state.vmTarget - state.vm) * Math.min(1, dt*8);
+  vmHistory.push(state.vm);
+  if(vmHistory.length>120) vmHistory.shift();
+  const vmText = state.vm.toFixed(1) + ' mV';
+  vmDisplay.textContent = vmText;
+  vmNum.textContent = (state.vm>=0?'+':'')+vmText;
+  drawVm();
+
+  // Color del soma pulsante en función de Vm
+  const norm = (state.vm + 90) / 130; // 0..1
+  somaMat.emissive.setHSL(0.55 - norm*0.15, 0.7, 0.15 + norm*0.2);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* ============================================================
+   RESIZE
+============================================================ */
+window.addEventListener('resize', ()=>{
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+  camera.aspect = canvas.clientWidth/canvas.clientHeight;
+  camera.updateProjectionMatrix();
+  resizeVm();
+});
+
+</script>
+</body>
+</html>
